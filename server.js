@@ -1,114 +1,148 @@
 
-require("dotenv").config();
-const express = require("express");
-const path = require("path");
+require('dotenv').config();
 
-const app = express();
-const PORT = process.env.PORT || 3000;
-const API_KEY = process.env.COINGECKO_API_KEY;
-const BASE_URL = "https://api.coingecko.com/api/v3";
-const COINS_PER_PAGE = 20;
-const CACHE_SECONDS = 30;
+const express=require('express');
+const path=require('path');
 
-if (!API_KEY || API_KEY === "your_demo_api_key_here") {
-  console.error("Missing API key. Check your .env file.");
-  process.exit(1);
+const app=express();
+const PORT=process.env.PORT||3000;
+const API_KEY=process.env.COINGECKO_API_KEY;
+const BASE='https://api.coingecko.com/api/v3';
+
+if(!API_KEY||API_KEY==='your_demo_api_key_here'){
+console.error('Missing COINGECKO_API_KEY. Set it in your hosting environment.');
+process.exit(1);
 }
 
-const cache = new Map();
+const cache=new Map();
+const CACHE_MS=30000;
 
-async function coingeckoGet(endpoint, params) {
-  const url = new URL(BASE_URL + endpoint);
+async function cg(endpoint,params={}){
+const u=new URL(BASE+endpoint);
 
-  for (const [key, value] of Object.entries(params)) {
-    url.searchParams.set(key, value);
-  }
-
-  const cacheKey = url.toString();
-  const cached = cache.get(cacheKey);
-
-  if (cached && Date.now() - cached.time < CACHE_SECONDS * 1000) {
-    return cached.data;
-  }
-
-  const response = await fetch(url, {
-    headers: {
-      accept: "application/json",
-      "x-cg-demo-api-key": API_KEY,
-    },
-  });
-
-  if (!response.ok) {
-    const error = new Error(`CoinGecko error: ${response.status}`);
-    error.status = response.status;
-    throw error;
-  }
-
-  const data = await response.json();
-  cache.set(cacheKey, { time: Date.now(), data });
-
-  return data;
+for(const [k,v] of Object.entries(params)){
+if(v!==undefined&&v!==null){
+u.searchParams.set(k,String(v));
+}
 }
 
-function friendlyMessage(status) {
-  if (status === 429) return "Too many requests. Please wait.";
-  if (status === 401 || status === 403) return "Invalid API key.";
-  return "Could not load crypto market data.";
+const key=u.toString();
+const old=cache.get(key);
+
+if(old&&Date.now()-old.at<CACHE_MS){
+return old.data;
 }
 
-app.get("/api/coins", async (req, res) => {
-  try {
-    const query = String(req.query.query || "").trim().slice(0, 50);
-    const page = Math.min(Math.max(parseInt(req.query.page, 10) || 1, 1), 50);
-
-    let params = {
-      vs_currency: "usd",
-      order: "market_cap_desc",
-      per_page: COINS_PER_PAGE,
-      page,
-      sparkline: "false",
-      price_change_percentage: "24h",
-    };
-
-    if (query) {
-      const search = await coingeckoGet("/search", { query });
-      const ids = search.coins.slice(0, COINS_PER_PAGE).map(coin => coin.id);
-
-      if (ids.length === 0) return res.json([]);
-
-      params = {
-        vs_currency: "usd",
-        ids: ids.join(","),
-        order: "market_cap_desc",
-        per_page: COINS_PER_PAGE,
-        page: 1,
-        sparkline: "false",
-        price_change_percentage: "24h",
-      };
-    }
-
-    const coins = await coingeckoGet("/coins/markets", params);
-    res.json(coins);
-
-  } catch (error) {
-    console.error(error.message);
-    const status = error.status || 500;
-    res.status(status).json({ error: friendlyMessage(status) });
-  }
+const r=await fetch(key,{
+headers:{
+accept:'application/json',
+'x-cg-demo-api-key':API_KEY
+}
 });
 
-app.get("/", (req, res) =>
-  res.sendFile(path.join(__dirname, "index.html"))
+if(!r.ok){
+const e=new Error(
+r.status===429
+?'CoinGecko rate limit reached. Wait a moment and retry.'
+:r.status===401||r.status===403
+?'CoinGecko API key is invalid or not authorized.'
+:`CoinGecko returned ${r.status}.`
+);
+e.status=r.status;
+throw e;
+}
+
+const data=await r.json();
+cache.set(key,{at:Date.now(),data});
+return data;
+}
+
+function fail(res,e){
+console.error(e.message);
+res.status(e.status||500).json({
+error:e.message||'Market data request failed.'
+});
+}
+
+app.use(express.static(__dirname));
+
+app.get('/api/coins',async(req,res)=>{
+try{
+const query=String(req.query.query||'').trim().slice(0,80);
+const page=Math.min(Math.max(parseInt(req.query.page,10)||1,1),100);
+const perPage=Math.min(Math.max(parseInt(req.query.per_page,10)||100,1),250);
+
+let params={
+vs_currency:'usd',
+order:'market_cap_desc',
+per_page:perPage,
+page,
+sparkline:false,
+price_change_percentage:'24h'
+};
+
+if(query){
+const found=await cg('/search',{query});
+const ids=(found.coins||[]).slice(0,250).map(c=>c.id);
+
+if(!ids.length)return res.json([]);
+
+params={
+vs_currency:'usd',
+ids:ids.join(','),
+order:'market_cap_desc',
+per_page:Math.min(perPage,ids.length),
+page:1,
+sparkline:false,
+price_change_percentage:'24h'
+};
+}
+
+const coins=await cg('/coins/markets',params);
+res.json(coins);
+
+}catch(e){
+fail(res,e);
+}
+});
+
+app.get('/api/global',async(req,res)=>{
+try{
+res.json(await cg('/global'));
+}catch(e){
+fail(res,e);
+}
+});
+
+app.get('/api/chart/:id',async(req,res)=>{
+try{
+const days=String(req.query.days||'1');
+const allowed=new Set(['1','7','30','90','365']);
+
+if(!allowed.has(days)){
+return res.status(400).json({error:'Invalid chart range.'});
+}
+
+const data=await cg(
+`/coins/${encodeURIComponent(req.params.id)}/market_chart`,
+{
+vs_currency:'usd',
+days,
+interval:days==='1'?'hourly':'daily'
+}
 );
 
-app.get("/style.css", (req, res) =>
-  res.sendFile(path.join(__dirname, "style.css"))
-);
+res.json(data);
 
-app.get("/script.js", (req, res) =>
-  res.sendFile(path.join(__dirname, "script.js"))
-);
+}catch(e){
+fail(res,e);
+}
+});
 
-app.listen(PORT, () => {
-  console.log(`CryptoMarket is running at http://localhost:${PORT}`);
+app.get('*',(req,res)=>{
+res.sendFile(path.join(__dirname,'index.html'));
+});
+
+app.listen(PORT,()=>{
+console.log(`CryptoMarket Gotham running on port ${PORT}`);
 });
