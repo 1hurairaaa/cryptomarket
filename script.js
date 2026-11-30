@@ -1,228 +1,275 @@
-// script.js
-// Frontend logic: fetch data from OUR server (/api/coins), show it in the
-// table, and handle search, pagination and automatic refresh.
 
-// ---------- Settings ----------
-const REFRESH_INTERVAL_MS = 60 * 1000; // refresh every 60 seconds
-const SEARCH_DELAY_MS = 400;           // wait for the user to stop typing
-const MAX_PAGES = 50;                  // 50 pages x 20 coins = top 1000 coins
+const $=id=>document.getElementById(id);
+const PER_PAGE=100;
+let page=1,query='',timer=null,chart=null,selectedCoin=null,days=1,requestToken=0;
 
-// ---------- Page elements ----------
-const searchInput = document.getElementById("search-input");
-const listTitle = document.getElementById("list-title");
-const lastUpdated = document.getElementById("last-updated");
-const errorBox = document.getElementById("error-box");
-const errorText = document.getElementById("error-text");
-const retryButton = document.getElementById("retry-button");
-const loading = document.getElementById("loading");
-const emptyMessage = document.getElementById("empty-message");
-const tableWrapper = document.getElementById("table-wrapper");
-const coinList = document.getElementById("coin-list");
-const pagination = document.getElementById("pagination");
-const prevButton = document.getElementById("prev-button");
-const nextButton = document.getElementById("next-button");
-const pageInfo = document.getElementById("page-info");
+const money=n=>n==null?'—':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:n<1?8:2}).format(n);
+const compact=n=>n==null?'—':new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2}).format(n);
+const pct=n=>n==null?'—':`${n>0?'+':''}${Number(n).toFixed(2)}%`;
 
-// ---------- App state ----------
-let currentPage = 1;
-let searchQuery = "";
-let latestRequestId = 0; // used to ignore outdated responses
-let searchTimer = null;
+function setChange(id,n){
+const el=$(id);
+el.textContent=pct(n);
+el.className=`change ${n>=0?'positive':'negative'}`;
+}
 
-// ---------- Formatting helpers ----------
-const usdWhole = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
+function clock(){
+$('clock').textContent=new Date().toLocaleTimeString('en-GB');
+}
+setInterval(clock,1000);
+clock();
+
+async function api(url){
+const r=await fetch(url);
+const d=await r.json().catch(()=>({}));
+if(!r.ok)throw new Error(d.error||`Request failed (${r.status})`);
+return d;
+}
+
+async function loadGlobal(){
+try{
+const d=await api('/api/global');
+const m=d.data;
+if(!m)return;
+$('global-cap').textContent=money(m.total_market_cap?.usd);
+$('global-volume').textContent=money(m.total_volume?.usd);
+$('btc-dominance').textContent=m.market_cap_percentage?.btc!=null?`${m.market_cap_percentage.btc.toFixed(1)}%`:'—';
+const c=m.market_cap_change_percentage_24h_usd;
+$('global-cap-change').textContent=`${pct(c)} / 24H`;
+$('global-cap-change').className=c>=0?'positive':'negative';
+}catch(e){
+console.warn('Global stats:',e.message);
+}
+}
+
+async function loadCoins(){
+const token=++requestToken;
+$('loading').hidden=false;
+$('error-box').hidden=true;
+
+try{
+const p=new URLSearchParams({page,per_page:PER_PAGE});
+if(query)p.set('query',query);
+
+const data=await api(`/api/coins?${p}`);
+if(token!==requestToken)return;
+
+renderCoins(data);
+$('results-label').textContent=query?`SEARCH RESULTS: ${query.toUpperCase()}`:'GLOBAL CRYPTO ASSETS';
+$('last-updated').textContent=`UPDATED ${new Date().toLocaleTimeString()}`;
+$('page-info').textContent=`PAGE ${page}`;
+$('prev-button').disabled=page<=1;
+$('next-button').disabled=!data.length||data.length<PER_PAGE;
+$('feed-status').textContent='ONLINE';
+$('asset-count').textContent=compact(data.length?data.length:'—');
+
+}catch(e){
+if(token!==requestToken)return;
+$('error-text').textContent=e.message;
+$('error-box').hidden=false;
+$('feed-status').textContent='DEGRADED';
+}finally{
+if(token===requestToken)$('loading').hidden=true;
+}
+}
+
+function renderCoins(coins){
+const body=$('coin-list');
+body.innerHTML='';
+
+if(!Array.isArray(coins)||!coins.length){
+body.innerHTML='<tr><td colspan="6">NO MATCHING ASSETS FOUND.</td></tr>';
+return;
+}
+
+body.innerHTML=coins.map((c,i)=>{
+const ch=c.price_change_percentage_24h;
+return `<tr data-id="${esc(c.id)}" class="${selectedCoin?.id===c.id?'selected':''}">
+<td><div class="asset-cell">
+<span class="rank">${c.market_cap_rank??((page-1)*PER_PAGE+i+1)}</span>
+<img src="${esc(c.image||'')}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+<div><span class="asset-name">${esc(c.name)}</span><span class="asset-symbol">${esc(c.symbol)}</span></div>
+</div></td>
+<td>${money(c.current_price)}</td>
+<td class="${ch>=0?'positive':'negative'}">${pct(ch)}</td>
+<td>${compact(c.market_cap)}</td>
+<td>${compact(c.total_volume)}</td>
+<td class="spark">↗</td>
+</tr>`;
+}).join('');
+
+body.querySelectorAll('tr[data-id]').forEach(row=>{
+row.addEventListener('click',()=>{
+const coin=coins.find(c=>c.id===row.dataset.id);
+if(coin)selectCoin(coin);
+});
+});
+}
+
+function esc(s){
+return String(s??'').replace(/[&<>"']/g,c=>({
+'&':'&amp;',
+'<':'&lt;',
+'>':'&gt;',
+'"':'&quot;',
+"'":'&#39;'
+}[c]));
+}
+
+async function selectCoin(coin){
+selectedCoin=coin;
+$('chart-coin-label').textContent=`${coin.symbol.toUpperCase()} / USD`;
+$('chart-empty').textContent='LOADING PRICE HISTORY...';
+$('chart-empty').style.display='grid';
+
+document.querySelectorAll('#coin-list tr').forEach(r=>{
+r.classList.toggle('selected',r.dataset.id===coin.id);
 });
 
-function formatPrice(price) {
-  if (price === null || price === undefined) return "—";
-  // Cheap coins need more decimals to be readable.
-  const digits = price < 1 ? 6 : 2;
-  return price.toLocaleString("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: digits,
-  });
+await loadChart();
 }
 
-function formatBigNumber(value) {
-  if (value === null || value === undefined) return "—";
-  return usdWhole.format(value);
+async function loadChart(){
+if(!selectedCoin)return;
+
+try{
+const d=await api(`/api/chart/${encodeURIComponent(selectedCoin.id)}?days=${days}`);
+const points=d.prices||[];
+
+if(!points.length)throw new Error('No historical data available for this asset.');
+
+$('chart-empty').style.display='none';
+
+const labels=points.map(p=>new Date(p[0]).toLocaleString([],days===1?{hour:'2-digit',minute:'2-digit'}:{month:'short',day:'numeric'}));
+const values=points.map(p=>p[1]);
+
+if(chart)chart.destroy();
+
+chart=new Chart($('price-chart'),{
+type:'line',
+data:{
+labels,
+datasets:[{
+data:values,
+borderColor:'#d7ff3f',
+backgroundColor:(ctx)=>{
+const g=ctx.chart.ctx.createLinearGradient(0,0,0,280);
+g.addColorStop(0,'rgba(215,255,63,.24)');
+g.addColorStop(1,'rgba(215,255,63,0)');
+return g;
+},
+fill:true,
+tension:.28,
+pointRadius:0,
+pointHoverRadius:4,
+borderWidth:2
+}]
+},
+options:{
+responsive:true,
+maintainAspectRatio:false,
+interaction:{intersect:false,mode:'index'},
+plugins:{
+legend:{display:false},
+tooltip:{
+backgroundColor:'#101922',
+borderColor:'#40515b',
+borderWidth:1,
+titleColor:'#9aabb5',
+bodyColor:'#d7ff3f',
+displayColors:false,
+callbacks:{label:c=>money(c.parsed.y)}
 }
-
-function formatChange(change) {
-  if (change === null || change === undefined) {
-    return { text: "—", className: "" };
-  }
-  const sign = change > 0 ? "+" : "";
-  return {
-    text: `${sign}${change.toFixed(2)}%`,
-    className: change >= 0 ? "positive" : "negative",
-  };
+},
+scales:{
+x:{
+grid:{color:'rgba(100,130,145,.09)'},
+ticks:{color:'#72838d',maxTicksLimit:8,font:{family:'IBM Plex Mono',size:9}}
+},
+y:{
+position:'right',
+grid:{color:'rgba(100,130,145,.12)'},
+ticks:{color:'#72838d',font:{family:'IBM Plex Mono',size:9},callback:v=>compact(v)}
 }
-
-// Escape text from the API before putting it into HTML (safety).
-function escapeHtml(text) {
-  const div = document.createElement("div");
-  div.textContent = String(text ?? "");
-  return div.innerHTML;
 }
-
-// ---------- Show / hide parts of the page ----------
-function showLoading(isLoading) {
-  loading.hidden = !isLoading;
 }
-
-function showError(message) {
-  errorText.textContent = message;
-  errorBox.hidden = false;
-}
-
-function hideError() {
-  errorBox.hidden = true;
-}
-
-function clearTable() {
-  coinList.innerHTML = "";
-  tableWrapper.hidden = true;
-  emptyMessage.hidden = true;
-  pagination.hidden = true;
-}
-
-// ---------- Drawing the table ----------
-function renderCoins(coins) {
-  coinList.innerHTML = "";
-  emptyMessage.hidden = true;
-
-  if (coins.length === 0) {
-    tableWrapper.hidden = true;
-    emptyMessage.hidden = false;
-    return;
-  }
-
-  const rows = coins.map((coin) => {
-    const change = formatChange(coin.price_change_percentage_24h);
-    return `
-      <tr>
-        <td class="coin-td">
-          <div class="coin-cell">
-            <img src="${escapeHtml(coin.image)}" alt="" loading="lazy" />
-            <div>
-              <div class="coin-name">${escapeHtml(coin.name)}</div>
-              <div class="coin-symbol">${escapeHtml(coin.symbol)}</div>
-            </div>
-          </div>
-        </td>
-        <td class="num" data-label="Price">${formatPrice(coin.current_price)}</td>
-        <td class="num ${change.className}" data-label="24h change">${change.text}</td>
-        <td class="num" data-label="Market cap">${formatBigNumber(coin.market_cap)}</td>
-        <td class="num" data-label="24h volume">${formatBigNumber(coin.total_volume)}</td>
-      </tr>
-    `;
-  });
-
-  coinList.innerHTML = rows.join("");
-  tableWrapper.hidden = false;
-}
-
-function updatePagination() {
-  // Pagination only applies to the normal list, not to search results.
-  if (searchQuery || tableWrapper.hidden) {
-    pagination.hidden = true;
-    return;
-  }
-  pagination.hidden = false;
-  pageInfo.textContent = `Page ${currentPage} of ${MAX_PAGES}`;
-  prevButton.disabled = currentPage <= 1;
-  nextButton.disabled = currentPage >= MAX_PAGES;
-}
-
-function updateTitle() {
-  listTitle.textContent = searchQuery
-    ? `Results for “${searchQuery}”`
-    : "Top cryptocurrencies by market cap";
-}
-
-// ---------- Loading data ----------
-// silent = true is used for the automatic refresh: no spinner, and the
-// current table stays visible while new data loads.
-async function loadCoins(silent = false) {
-  const requestId = ++latestRequestId;
-
-  hideError();
-  if (!silent) {
-    clearTable();
-    showLoading(true);
-  }
-
-  try {
-    const params = new URLSearchParams({ page: currentPage });
-    if (searchQuery) params.set("query", searchQuery);
-
-    const response = await fetch(`/api/coins?${params}`);
-    const data = await response.json().catch(() => ({}));
-
-    // A newer request was started, so ignore this old answer.
-    if (requestId !== latestRequestId) return;
-
-    if (!response.ok) {
-      throw new Error(data.error || "Something went wrong. Please try again.");
-    }
-
-    renderCoins(data);
-    updatePagination();
-    lastUpdated.textContent = `Updated ${new Date().toLocaleTimeString()}`;
-  } catch (error) {
-    if (requestId !== latestRequestId) return;
-
-    // fetch() itself failed (server stopped, no connection)
-    const message =
-      error instanceof TypeError
-        ? "Cannot reach the server. Make sure it is running and you are online."
-        : error.message;
-    showError(message);
-  } finally {
-    if (requestId === latestRequestId) showLoading(false);
-  }
-}
-
-// ---------- Events ----------
-searchInput.addEventListener("input", () => {
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(() => {
-    searchQuery = searchInput.value.trim();
-    currentPage = 1;
-    updateTitle();
-    loadCoins();
-  }, SEARCH_DELAY_MS);
 });
 
-prevButton.addEventListener("click", () => {
-  if (currentPage > 1) {
-    currentPage--;
-    loadCoins();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-});
+}catch(e){
+$('chart-empty').textContent=e.message.toUpperCase();
+$('chart-empty').style.display='grid';
+}
+}
 
-nextButton.addEventListener("click", () => {
-  if (currentPage < MAX_PAGES) {
-    currentPage++;
-    loadCoins();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-});
-
-retryButton.addEventListener("click", () => loadCoins());
-
-// ---------- Start the app ----------
+$('search-input').addEventListener('input',e=>{
+clearTimeout(timer);
+timer=setTimeout(()=>{
+query=e.target.value.trim();
+page=1;
 loadCoins();
+},450);
+});
 
-// Refresh every 60 seconds (skipped while the tab is in the background,
-// which saves API calls).
-setInterval(() => {
-  if (!document.hidden) loadCoins(true);
-}, REFRESH_INTERVAL_MS);
+$('prev-button').addEventListener('click',()=>{
+if(page>1){
+page--;
+loadCoins();
+$('markets').scrollIntoView({behavior:'smooth'});
+}
+});
+
+$('next-button').addEventListener('click',()=>{
+page++;
+loadCoins();
+$('markets').scrollIntoView({behavior:'smooth'});
+});
+
+$('retry-button').addEventListener('click',()=>{
+loadCoins();
+loadGlobal();
+});
+
+document.querySelectorAll('.range').forEach(b=>{
+b.addEventListener('click',()=>{
+document.querySelectorAll('.range').forEach(x=>x.classList.remove('active'));
+b.classList.add('active');
+days=Number(b.dataset.days);
+loadChart();
+});
+});
+
+async function init(){
+await Promise.all([loadCoins(),loadGlobal()]);
+
+try{
+const [btc,eth]=await Promise.all([
+api('/api/coins?query=bitcoin&per_page=1'),
+api('/api/coins?query=ethereum&per_page=1')
+]);
+
+if(btc[0]){
+$('btc-price').textContent=money(btc[0].current_price);
+setChange('btc-change',btc[0].price_change_percentage_24h);
+$('btc-img').src=btc[0].image;
+selectCoin(btc[0]);
+}
+
+if(eth[0]){
+$('eth-price').textContent=money(eth[0].current_price);
+setChange('eth-change',eth[0].price_change_percentage_24h);
+$('eth-img').src=eth[0].image;
+}
+
+}catch(e){
+console.warn(e.message);
+}
+}
+
+init();
+
+setInterval(()=>{
+if(!document.hidden){
+loadCoins();
+loadGlobal();
+}
+},60000);
