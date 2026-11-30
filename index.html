@@ -1,299 +1,170 @@
-<!DOCTYPE html>
+
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>CryptoMarket</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070a0e">
+<title>CRYPTOMARKET — Gotham Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body>
-  <header class="header">
-    <div class="container header-inner">
-      <h1 class="logo">BATMAN <span>GOTHAM</span></h1>
-      <input
-        id="search-input"
-        class="search"
-        type="search"
-        placeholder="Search by name or symbol"
-        aria-label="Search cryptocurrencies"
-        autocomplete="off"
-      />
-    </div>
-  </header>
+<div class="city-glow"></div>
+<div class="rain"></div>
+<div class="scanlines"></div>
 
-  <main class="container">
-    <div class="status-row">
-      <h2 id="list-title" class="list-title">Top cryptocurrencies by market cap</h2>
-      <span id="last-updated" class="last-updated"></span>
-    </div>
+<header class="topbar">
+<a class="brand" href="#top">
+<span class="bat">◢</span>
+<span>CRYPTO<span class="accent">MARKET</span><small>GOTHAM INTELLIGENCE NETWORK</small></span>
+</a>
+<div class="top-status"><span class="live-dot"></span> MARKET FEED <b id="feed-status">CONNECTING</b></div>
+<div class="top-clock" id="clock">--:--:--</div>
+</header>
 
-    <!-- Error message (hidden until needed) -->
-    <div id="error-box" class="error-box" role="alert" hidden>
-      <span id="error-text"></span>
-      <button id="retry-button" class="button" type="button">Try again</button>
-    </div>
-
-    <!-- Loading indicator (hidden until needed) -->
-    <div id="loading" class="loading" hidden>
-      <div class="spinner"></div>
-      <span>Loading market data…</span>
-    </div>
-
-    <!-- Empty search result message -->
-    <p id="empty-message" class="empty-message" hidden>No cryptocurrencies match your search.</p>
-
-    <div id="table-wrapper" class="table-wrapper" hidden>
-      <table class="coin-table">
-        <thead>
-          <tr>
-            <th>Coin</th>
-            <th class="num">Price</th>
-            <th class="num">24h change</th>
-            <th class="num">Market cap</th>
-            <th class="num">24h volume</th>
-          </tr>
-        </thead>
-        <tbody id="coin-list"></tbody>
-      </table>
-    </div>
-
-    <nav id="pagination" class="pagination" aria-label="Pagination" hidden>
-      <button id="prev-button" class="button" type="button">Previous</button>
-      <span id="page-info" class="page-info"></span>
-      <button id="next-button" class="button" type="button">Next</button>
-    </nav>
-  </main>
-
-  <footer class="footer container">
-    Data from CoinGecko. Updates every 60 seconds.
-  </footer>
-
-  <script src="script.js"></script>
-</body>
-</html>
-…
-This is your CryptoMarket index.html file. The HTML structure looks correct.
-
-For your Batman-style crypto dashboard, we'll upgrade it with:
-
-Dark Batman-inspired interface.
-
-Live Bitcoin and Ethereum prices.
-
-Interactive price charts.
-
-Top gainers and losers.
-
-Search and pagination.
-
-Automatic market updates.
-
-Next step: Save this code in VS Code as index.html.
-
-Do you want me to give you the upgraded Batman-style index.html code now, replacing this entire file?
-
-YES
-Replace your entire existing index.html with this upgraded version. This creates the foundation for a Batman-inspired CryptoMarket dashboard.
-
-Batman UI Responsive
-
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CryptoMarket | Dark Knight Terminal</title>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-
-  <link rel="stylesheet" href="style.css">
-</head>
-
-<body>
-
-<div class="app">
-
-  <aside class="sidebar">
-    <div class="brand">
-      <div class="bat-logo">🦇</div>
-      <div>
-        <h2>CRYPTO<span>MARKET</span></h2>
-        <small>THE DARK TERMINAL</small>
-      </div>
-    </div>
-
-    <nav class="navigation">
-      <a class="active" href="#">◈ Dashboard</a>
-      <a href="#markets">◈ Markets</a>
-      <a href="#charts">◈ Live Charts</a>
-      <a href="#movers">◈ Top Movers</a>
-    </nav>
-
-    <div class="sidebar-bottom">
-      <div class="system-status">
-        <span class="live-dot"></span>
-        SYSTEM ONLINE
-      </div>
-      <small>CRYPTO INTELLIGENCE v1.0</small>
-    </div>
-  </aside>
-
-  <main class="main">
-
-    <header class="topbar">
-      <div>
-        <p class="eyebrow">GOTHAM FINANCIAL NETWORK</p>
-        <h1>MARKET OVERVIEW</h1>
-      </div>
-
-      <div class="top-right">
-        <div class="live-indicator">
-          <span class="live-dot"></span> LIVE MARKET
-        </div>
-        <div class="clock" id="clock">--:--:--</div>
-      </div>
-    </header>
-
-    <section class="hero">
-      <div>
-        <p class="eyebrow">WELCOME TO THE DARK SIDE OF FINANCE</p>
-        <h2>CONTROL THE <span>MARKET.</span></h2>
-        <p>Real-time cryptocurrency intelligence at your fingertips.</p>
-      </div>
-      <div class="hero-symbol">🦇</div>
-    </section>
-
-    <section class="stats-grid">
-
-      <div class="stat-card">
-        <p>BITCOIN</p>
-        <h2 id="btc-price">Loading...</h2>
-        <span id="btc-change">BTC / USD</span>
-      </div>
-
-      <div class="stat-card">
-        <p>ETHEREUM</p>
-        <h2 id="eth-price">Loading...</h2>
-        <span id="eth-change">ETH / USD</span>
-      </div>
-
-      <div class="stat-card">
-        <p>GLOBAL MARKET CAP</p>
-        <h2 id="global-cap">Loading...</h2>
-        <span>GLOBAL CRYPTO VALUE</span>
-      </div>
-
-      <div class="stat-card">
-        <p>BTC DOMINANCE</p>
-        <h2 id="btc-dominance">Loading...</h2>
-        <span>BITCOIN MARKET SHARE</span>
-      </div>
-
-    </section>
-
-    <section class="panel" id="charts">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">MARKET INTELLIGENCE</p>
-          <h2>MARKET WATCHLIST</h2>
-        </div>
-
-        <input
-          id="search-input"
-          class="search"
-          type="search"
-          placeholder="Search crypto..."
-          autocomplete="off"
-        >
-      </div>
-
-      <div id="loading" class="loading">
-        Establishing market connection...
-      </div>
-
-      <div id="error-box" class="error-box" hidden>
-        <span id="error-text"></span>
-        <button id="retry-button" class="button">RETRY</button>
-      </div>
-
-      <p id="empty-message" hidden>No matching cryptocurrencies found.</p>
-
-      <div id="table-wrapper" class="table-wrapper" hidden>
-        <table class="coin-table" id="markets">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>ASSET</th>
-              <th>PRICE</th>
-              <th>24H CHANGE</th>
-              <th>MARKET CAP</th>
-              <th>VOLUME</th>
-            </tr>
-          </thead>
-          <tbody id="coin-list"></tbody>
-        </table>
-      </div>
-
-      <nav id="pagination" class="pagination" hidden>
-        <button id="prev-button" class="button">PREVIOUS</button>
-        <span id="page-info"></span>
-        <button id="next-button" class="button">NEXT</button>
-      </nav>
-    </section>
-
-    <section class="movers-grid" id="movers">
-
-      <div class="panel">
-        <p class="eyebrow">MARKET OPPORTUNITIES</p>
-        <h2>TOP GAINERS</h2>
-        <div id="gainers-list">Loading market data...</div>
-      </div>
-
-      <div class="panel">
-        <p class="eyebrow">MARKET DECLINERS</p>
-        <h2>TOP LOSERS</h2>
-        <div id="losers-list">Loading market data...</div>
-      </div>
-
-    </section>
-
-    <footer>
-      <span>🦇 CRYPTOMARKET</span>
-      <span>POWERED BY COINGECKO API</span>
-      <span>THE DARK KNIGHT TERMINAL © 2026</span>
-    </footer>
-
-  </main>
+<main id="top" class="shell">
+<section class="hero">
+<div class="hero-copy">
+<div class="eyebrow"><span class="live-dot"></span> GLOBAL DIGITAL ASSET SURVEILLANCE</div>
+<h1>THE MARKET<br><em>NEVER SLEEPS.</em></h1>
+<p>Real-time intelligence across the digital asset universe. Track the signal. Ignore the noise.</p>
+<div class="hero-actions">
+<a class="primary-btn" href="#markets">ENTER THE MARKET <span>↘</span></a>
+<span class="micro">SYSTEM STATUS: <b>OPERATIONAL</b></span>
+</div>
 </div>
 
-<script src="script.js"></script>
+<div class="hero-art">
+<div class="radar">
+<div class="radar-ring r1"></div>
+<div class="radar-ring r2"></div>
+<div class="radar-ring r3"></div>
+<div class="radar-sweep"></div>
+<span class="radar-center">◢</span>
+<i class="blip b1"></i><i class="blip b2"></i><i class="blip b3"></i>
+</div>
+<div class="art-label">GOTHAM // SECTOR 01<br><span>SCANNING GLOBAL MARKETS</span></div>
+</div>
+<div class="cityline"></div>
+</section>
 
+<section class="metrics" id="overview">
+<article class="metric"><span>GLOBAL MARKET CAP</span><strong id="global-cap">—</strong><small id="global-cap-change">AWAITING DATA</small></article>
+<article class="metric"><span>24H MARKET VOLUME</span><strong id="global-volume">—</strong><small>GLOBAL EXCHANGE ACTIVITY</small></article>
+<article class="metric"><span>BTC DOMINANCE</span><strong id="btc-dominance">—</strong><small>BITCOIN SHARE OF MARKET</small></article>
+<article class="metric"><span>ASSETS ON PAGE</span><strong id="asset-count">—</strong><small>COINS IN THIS DATASET</small></article>
+</section>
+
+<section class="feature-grid">
+<article class="feature-card">
+<div class="feature-head"><span>01 / MARKET LEADER</span><span class="tag">BTC</span></div>
+<div class="coin-feature">
+<img id="btc-img" alt="Bitcoin" src="https://assets.coingecko.com/coins/images/1/large/bitcoin.png">
+<div><b>BITCOIN</b><small>THE ORIGINAL DIGITAL ASSET</small></div>
+</div>
+<strong id="btc-price" class="feature-price">—</strong>
+<span id="btc-change" class="change">—</span>
+<div class="feature-line"></div>
+</article>
+
+<article class="feature-card">
+<div class="feature-head"><span>02 / SECOND IN COMMAND</span><span class="tag">ETH</span></div>
+<div class="coin-feature">
+<img id="eth-img" alt="Ethereum" src="https://assets.coingecko.com/coins/images/279/large/ethereum.png">
+<div><b>ETHEREUM</b><small>DECENTRALIZED COMPUTING</small></div>
+</div>
+<strong id="eth-price" class="feature-price">—</strong>
+<span id="eth-change" class="change">—</span>
+<div class="feature-line"></div>
+</article>
+
+<article class="feature-card signal-card">
+<div class="feature-head"><span>03 / MARKET SIGNAL</span><span class="tag">LIVE</span></div>
+<div class="signal-title">GOTHAM<br><b>MARKET RADAR</b></div>
+<div class="signal-bottom"><span class="live-dot"></span><span id="signal-text">ANALYZING MARKET CONDITIONS</span></div>
+<div class="signal-bars">
+<i></i><i></i><i></i><i></i><i></i><i></i>
+<i></i><i></i><i></i><i></i><i></i><i></i>
+</div>
+</article>
+</section>
+
+<section class="chart-panel" id="charts">
+<div class="section-top">
+<div><div class="eyebrow">LIVE MARKET INTELLIGENCE / 04</div><h2>ASSET <em>ANALYSIS</em></h2></div>
+<div class="chart-controls">
+<span id="chart-coin-label">BITCOIN / USD</span>
+<button class="range active" data-days="1">24H</button>
+<button class="range" data-days="7">7D</button>
+<button class="range" data-days="30">30D</button>
+<button class="range" data-days="90">90D</button>
+<button class="range" data-days="365">1Y</button>
+</div>
+</div>
+<div class="chart-wrap">
+<canvas id="price-chart"></canvas>
+<div id="chart-empty" class="chart-empty">SELECT AN ASSET TO LOAD ITS PRICE HISTORY</div>
+</div>
+</section>
+
+<section class="market-section" id="markets">
+<div class="section-top market-heading">
+<div>
+<div class="eyebrow">GLOBAL ASSET DATABASE / 05</div>
+<h2>THE <em>MARKET</em></h2>
+<p class="section-sub">Explore ranked cryptocurrencies. Select any asset to inspect its historical price chart.</p>
+</div>
+<div class="search-wrap">
+<span>⌕</span>
+<input id="search-input" type="search" placeholder="SEARCH NAME OR SYMBOL..." autocomplete="off">
+</div>
+</div>
+
+<div class="table-meta">
+<span id="results-label">TOP CRYPTO ASSETS</span>
+<span id="last-updated">WAITING FOR MARKET DATA</span>
+</div>
+
+<div id="error-box" class="error-box" hidden>
+<span id="error-text"></span>
+<button id="retry-button">RETRY CONNECTION</button>
+</div>
+
+<div id="loading" class="loading"><span class="loader"></span> ESTABLISHING SECURE MARKET CONNECTION...</div>
+
+<div class="table-scroll">
+<table>
+<thead>
+<tr>
+<th>RANK / ASSET</th>
+<th>PRICE (USD)</th>
+<th>24H CHANGE</th>
+<th>MARKET CAP</th>
+<th>24H VOLUME</th>
+<th>CHART</th>
+</tr>
+</thead>
+<tbody id="coin-list"></tbody>
+</table>
+</div>
+
+<div class="pagination">
+<button id="prev-button" disabled>← PREVIOUS</button>
+<span id="page-info">PAGE 1</span>
+<button id="next-button">NEXT →</button>
+</div>
+</section>
+
+<footer>
+<div class="footer-brand">◢ CRYPTOMARKET <span>GOTHAM INTELLIGENCE NETWORK</span></div>
+<div>DATA PROVIDED BY COINGECKO · NOT FINANCIAL ADVICE</div>
+<div class="footer-right">STAY SHARP. STAY INFORMED.</div>
+</footer>
+</main>
+<script src="script.js"></script>
 </body>
 </html>
-
-Now do this
-Open VS Code.
-
-Open index.html.
-
-Press Ctrl + A.
-
-Delete the old code.
-
-Paste this complete code.
-
-Press Ctrl + S.
-
-Important: This is the HTML foundation. Your style.css and script.js must also be upgraded to make the Batman design and live market features work.
-
-Next, we'll upgrade style.css and then script.js.
-
-
-
-
-
